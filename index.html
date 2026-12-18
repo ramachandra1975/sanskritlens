@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Sanskrit Lens</title>
+<style>body{margin:0;padding:8px;font-family:system-ui,sans-serif}</style></head>
+<body>
+<!-- ===== SANSKRIT LENS (COMPLETE, STANDALONE) : START. Paste once, before </body> ===== -->
+<div id="sl-root"></div>
+<style>
+#sl-root{font:15px/1.55 system-ui,sans-serif;max-width:1000px;margin:2rem auto;padding:1rem;border:1px solid rgba(128,128,128,.4);border-radius:10px}
+#sl-root textarea{width:100%;box-sizing:border-box;font-size:18px;min-height:90px}
+#sl-root input[type=text]{width:100%;box-sizing:border-box;padding:4px}
+#sl-root button,#sl-root select{padding:6px 12px;margin:4px 6px 4px 0}
+#sl-root .card{border:1px solid rgba(128,128,128,.4);border-radius:8px;padding:8px 10px;margin:8px 0}
+#sl-root .src{border-left:4px solid #2e7d32}#sl-root .cmp{border-left:4px solid #b26a00}
+#sl-root .n{opacity:.7;font-size:13px}#sl-root .w{overflow-x:auto}
+#sl-root table{border-collapse:collapse;width:100%}
+#sl-root td,#sl-root th{border:1px solid rgba(128,128,128,.4);padding:4px 6px;font-size:13px;text-align:left;vertical-align:top;white-space:pre-line}
+</style>
+<script>
+(function(){
+"use strict";
+function P(s){return s.split("|").map(function(x){return x.split(" ")})}
+function MP(a){var m={};a.forEach(function(p){m[p[0]]=p[1]});return m}
+function INV(m){var r={};Object.keys(m).forEach(function(k){r[m[k]]=k});return r}
+var VD=MP(P("अ a|आ ā|इ i|ई ī|उ u|ऊ ū|ऋ ṛ|ॠ ṝ|ऌ ḷ|ए e|ऐ ai|ओ o|औ au"));
+var MT=MP(P("ा ā|ि i|ी ī|ु u|ू ū|ृ ṛ|ॄ ṝ|ॢ ḷ|े e|ै ai|ो o|ौ au"));
+var CN=MP(P("क k|ख kh|ग g|घ gh|ङ ṅ|च c|छ ch|ज j|झ jh|ञ ñ|ट ṭ|ठ ṭh|ड ḍ|ढ ḍh|ण ṇ|त t|थ th|द d|ध dh|न n|प p|फ ph|ब b|भ bh|म m|य y|र r|ल l|व v|श ś|ष ṣ|स s|ह h|ळ ḻ"));
+var SG={"ं":"ṃ","ः":"ḥ","ँ":"m̐","ऽ":"'","।":"|","॥":"||"};
+var IV=INV(VD),IC=INV(CN),IM=INV(MT),SGI=INV(SG);IM.a="";
+var OFF={"Bengali":0x980,"Gurmukhi":0xA00,"Gujarati":0xA80,"Odia":0xB00,"Telugu":0xC00,"Kannada":0xC80,"Malayalam":0xD00};
+var HK=[["lR","ḷ"],["RR","ṝ"],["R","ṛ"],["A","ā"],["I","ī"],["U","ū"],["M","ṃ"],["H","ḥ"],["G","ṅ"],["J","ñ"],["Th","ṭh"],["Dh","ḍh"],["T","ṭ"],["D","ḍ"],["N","ṇ"],["z","ś"],["S","ṣ"]];
+function toks(s){var o=[],i=0,t,L,f;while(i<s.length){f=false;for(L=3;L>=1;L--){t=s.substr(i,L);if(IC[t]!==undefined||IV[t]!==undefined||SGI[t]!==undefined){f=true;break}}
+ if(!f){t=s[i];L=1}o.push(t);i+=L}return o}
+function d2i(s){var o=[],i=0,c,n;s=Array.from(s);while(i<s.length){c=s[i];
+ if(CN[c]!==undefined){o.push(CN[c]);n=s[i+1]||"";if(MT[n]!==undefined){o.push(MT[n]);i++}else if(n==="्"){i++}else o.push("a")}
+ else if(VD[c]!==undefined)o.push(VD[c]);else if(SG[c]!==undefined)o.push(SG[c]);else if(c!=="़")o.push(c);i++}return o.join("")}
+function i2d(s){var o=[],pend=false;toks(s.normalize("NFC")).forEach(function(t){
+ if(IC[t]!==undefined){if(pend)o.push("्");o.push(IC[t]);pend=true}
+ else if(IV[t]!==undefined){o.push(pend?IM[t]:IV[t]);pend=false}
+ else{if(pend){o.push("्");pend=false}o.push(SGI[t]!==undefined?SGI[t]:t)}});
+ if(pend)o.push("्");return o.join("")}
+function norm(t){var cnt={},best="Unknown",bn=0,i,c,cp,k,b;
+ Array.from(t).forEach(function(ch){cp=ch.codePointAt(0);k=null;
+  if(cp>=0x900&&cp<=0x97F)k="Devanagari";else if(cp>=0xB80&&cp<=0xBFF)k="Tamil";
+  else if(cp>=0x11000)k="Ancient";else{for(var s in OFF)if(cp>=OFF[s]&&cp<OFF[s]+0x80){k=s;break}}
+  if(!k&&((cp>=0x41&&cp<=0x24F)||(cp>=0x300&&cp<=0x36F)||(cp>=0x1E00&&cp<=0x1EFF)))k="Latin";
+  if(k){cnt[k]=(cnt[k]||0)+1;if(cnt[k]>bn){bn=cnt[k];best=k}}});
+ if(best==="Devanagari")return{script:best,iast:d2i(t)};
+ if(OFF[best]){b=OFF[best];return{script:best,iast:d2i(Array.from(t).map(function(ch){c=ch.codePointAt(0);return c>=b&&c<b+0x80?String.fromCodePoint(c-b+0x900):ch}).join(""))}}
+ if(best==="Latin"){t=t.normalize("NFC");if(/[āīūṛṝḷṃḥṅñṭḍṇśṣ]/.test(t))return{script:best,iast:t.toLowerCase()};
+  if(/[AIURMHGJTDNzS]/.test(t)){HK.forEach(function(p){t=t.split(p[0]).join(p[1])});return{script:best+" (Harvard-Kyoto assumed)",iast:t}}
+  return{script:best+" (plain, read as unmarked IAST)",iast:t.toLowerCase()}}
+ return{script:best,iast:"",err:best+" is not handled in this module; use Step 1 (Python) with aksharamukha for Brahmi, Grantha, Sharada and similar."}}
+function fold(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z]/g,"")}
+function tri(k){var s={},i;for(i=0;i+3<=k.length;i++)s[k.substr(i,3)]=1;return s}
+function jac(a,b){var i=0,u=0,k;for(k in a){if(b[k])i++;u++}for(k in b)if(!a[k])u++;return u?i/u:0}
+var NE=["aḥ","am","āḥ","āṃ","ena","āya","āt","asya","e","ayoḥ","ānām","eṣu","aiḥ","ebhyaḥ","āni","ān","au","iḥ","im","uḥ","um","ūḥ","ayā","yā","ati","anti","ate","ante","ti","ā","ī","ū","a"];
+function stems(w){var seen={},out=[];function add(x){if(x&&!seen[x]){seen[x]=1;out.push(x)}}add(w);
+ NE.forEach(function(e){if(w.length>e.length&&w.slice(-e.length)===e){var b=w.slice(0,-e.length);["","a","i","u","ā"].forEach(function(s){add(b+s)})}});return out.slice(0,40)}
+
+var DICT={ex:{},fo:{},n:0},CORP={list:[],bad:0};
+function loadDict(txt){DICT={ex:{},fo:{},n:0};txt.split(/\r?\n/).forEach(function(ln){var a=ln.split("\t");if(a.length<2||!a[0].trim())return;
+ var h=norm(a[0].trim()).iast,m=a.slice(1).join("\t").trim();if(!h||!m)return;(DICT.ex[h]=DICT.ex[h]||[]).push(m);var f=fold(h);(DICT.fo[f]=DICT.fo[f]||[]).push(m);DICT.n++});return DICT.n}
+function loadCorpus(txt){var d=JSON.parse(txt);if(!Array.isArray(d))d=d.entries;if(!Array.isArray(d))throw new Error("expected a JSON array of entries");
+ CORP={list:[],bad:0};d.forEach(function(e){if(!e||!e.commentator||!e.work||!e.text||(!e.verse&&!e.ref)||/^</.test(e.commentator)){CORP.bad++;return}
+  var k=e.verse?fold(norm(String(e.verse)).iast):"";CORP.list.push({e:e,k:k,t:tri(k),r:(e.ref||"").trim().toLowerCase()})});return CORP.list.length}
+function senses(w){var out=[],seen={};function push(t,src,st){if(!seen[t]){seen[t]=1;out.push({t:t,src:src,stem:st})}}
+ (DICT.ex[w]||[]).forEach(function(m){push(m,"exact",w)});
+ stems(w).slice(1).forEach(function(s){(DICT.ex[s]||[]).forEach(function(m){push(m,"stem",s)})});
+ (DICT.fo[fold(w)]||[]).forEach(function(m){push(m,"folded",w)});return out}
+function findComm(verse,ref){var k=fold(norm(verse).iast),r=(ref||"").trim().toLowerCase(),t=tri(k),ex=[],ap=[];
+ CORP.list.forEach(function(c){if((c.k&&c.k===k)||(r&&c.r===r))ex.push({c:c.e,how:"exact match"});
+  else if(c.k&&k.length>=6){var j=jac(t,c.t);if(j>=0.55)ap.push({c:c.e,how:"approximate match ("+Math.round(j*100)+"% similar verse text); check before relying",j:j})}});
+ ap.sort(function(a,b){return b.j-a.j});return ex.concat(ap)}
+function rank(words,K){var lists=words.map(function(w){return w.s}),n=lists.length,seen={},fr=[],out=[],i;
+ function cost(ix){var c=0;ix.forEach(function(x,j){c+=lists[j].length?x*(lists[j][x].src==="exact"?1:1.5)+(lists[j][x].src==="exact"?0:1):3});return c}
+ function push(ix){var k=ix.join(",");if(!seen[k]){seen[k]=1;fr.push({ix:ix,c:cost(ix)})}}
+ if(!n)return{list:[],total:0};push(lists.map(function(){return 0}));
+ while(fr.length&&out.length<K){fr.sort(function(a,b){return a.c-b.c});var cur=fr.shift();out.push(cur);
+  for(i=0;i<n;i++)if(cur.ix[i]+1<lists[i].length){var nx=cur.ix.slice();nx[i]++;push(nx)}}
+ var tot=1;lists.forEach(function(l){tot=Math.min(tot*Math.max(l.length,1),1e9)});
+ var mx=n*3;out.forEach(function(o){o.score=Math.max(0,1-o.c/(mx+1))});return{list:out,total:tot}}
+function analyze(verse,ref,K){var nm=norm(verse);if(nm.err||!nm.iast)return{err:nm.err||"Nothing to analyse."};
+ var ws=nm.iast.split(/[\s|]+/).filter(Boolean).slice(0,40).map(function(w){return{w:w,d:i2d(w),s:senses(w)}});
+ return{script:nm.script,iast:nm.iast,deva:i2d(nm.iast),words:ws,comm:findComm(verse,ref),rank:rank(ws,K||30)}}
+var core={d2i:d2i,i2d:i2d,norm:norm,fold:fold,stems:stems,loadDict:loadDict,loadCorpus:loadCorpus,analyze:analyze,findComm:findComm,rank:rank};
+(typeof window!=="undefined"?window:globalThis).SL2=core;
+var G=typeof window!=="undefined"?window:globalThis,S=core;
+var BASE="https://www.sanskrit-lexicon.uni-koeln.de/scans/awork/apidev/";
+var DICTS={mw:"Monier-Williams, A Sanskrit-English Dictionary (1899)",ap90:"Apte, Practical Sanskrit-English Dictionary (1890)",pwg:"Böhtlingk and Roth, Sanskrit-Wörterbuch (PWG)"};
+var cache={},stop=false;
+function url(act,d,k){return BASE+act+".php?dict="+d+"&input=deva&output=iast&accent=no&key="+encodeURIComponent(S.i2d(k))}
+function textOf(h){var t;if(typeof DOMParser!=="undefined"){var x=new DOMParser().parseFromString(h,"text/html");t=x.body?x.body.textContent:h}else t=h.replace(/<[^>]*>/g," ");return t.replace(/\s+/g," ").trim()}
+function get(u){var c=typeof AbortController!=="undefined"?new AbortController():null,tm=c&&setTimeout(function(){c.abort()},8000);
+ return fetch(u,c?{signal:c.signal}:{}).then(function(r){clearTimeout(tm);if(!r.ok)throw new Error("HTTP "+r.status);return r.text()},function(e){clearTimeout(tm);throw e})}
+function one(d,k){var ck=d+"|"+k;if(cache[ck]!==undefined)return Promise.resolve(cache[ck]);
+ return get(url("getword",d,k)).then(function(h){var t=textOf(h),r=(t.length>12&&!/not found|no entr|no match|error/i.test(t.slice(0,80)))?{k:k,text:t,url:url("listview",d,k)}:null;cache[ck]=r;return r})}
+function find(d,w,max){var st=S.stems(w).slice(0,max||8),i=0;function nx(){if(i>=st.length||stop)return Promise.resolve(null);return one(d,st[i++]).then(function(r){return r||nx()})}return nx()}
+function pool(fs,n,tick){var i=0,done=0;return new Promise(function(res){if(!fs.length)return res();
+ function run(){if(i>=fs.length||stop){if(done>=i)res();return}var f=fs[i++];f().then(fin,fin)}
+ function fin(){done++;if(tick)tick(done,fs.length);if(done>=fs.length||(stop&&done>=i))res();else run()}
+ for(var k=0;k<Math.min(n,fs.length);k++)run()})}
+var RULES=[["ā",[["a","a"],["a","ā"],["ā","a"],["ā","ā"]]],["ī",[["i","i"],["i","ī"],["ī","i"],["ī","ī"]]],["ū",[["u","u"],["u","ū"],["ū","u"],["ū","ū"]]],
+ ["e",[["a","i"],["a","ī"],["ā","i"]]],["o",[["a","u"],["a","ū"],["ā","u"]]],["ai",[["a","e"],["ā","e"]]],["au",[["a","o"],["ā","o"]]],["ar",[["a","ṛ"],["ā","ṛ"]]]];
+function splits(w){var out=[],seen={},i;for(i=1;i<w.length;i++){
+ RULES.forEach(function(r){if(w.substr(i,r[0].length)===r[0])r[1].forEach(function(p){out.push([w.slice(0,i)+p[0],p[1]+w.slice(i+r[0].length)])})});
+ if((w[i]==="y"||w[i]==="v")&&i+1<w.length&&"aāiīuūeo".indexOf(w[i+1])>=0)(w[i]==="y"?["i","ī"]:["u","ū"]).forEach(function(l){out.push([w.slice(0,i)+l,w.slice(i+1)])})}
+ return out.filter(function(p){var k=p[0]+"+"+p[1];if(seen[k]||p[0].length<2||!p[1])return false;seen[k]=1;return true})}
+G.SL3={splits:splits,find:find,textOf:textOf,url:url};
+if(typeof document==="undefined")return;
+function el(t,x,p,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;if(p)p.appendChild(e);return e}
+function cut(s,n){return s.length>n?s.slice(0,n)+"…":s}
+function cite(e){return e.commentator+", "+e.work+(e.edition?" ("+e.edition+")":" (edition not given)")+", "+(e.page?"p. "+e.page:"page not given")+(e.ref?" [ref "+e.ref+"]":"")}
+function dl(name,txt,type){var a=el("a"),u=URL.createObjectURL(new Blob([txt],{type:type||"text/plain"}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},2000)}
+function readF(inp,fn,st){var f=inp.files[0];if(!f)return;f.text().then(function(t){try{st.textContent=fn(t)}catch(e){st.textContent="Could not load: "+e.message}})}
+var root=document.getElementById("sl-root"),LOCAL="",ONL={},rows=[],last=null;
+el("h2","Sanskrit Lens",root);
+el("p","Script detection, transliteration, word-by-word analysis, live online dictionary, sandhi verification, ranked meanings, and cited commentary. Everything stays in this page's memory; closing the tab clears it. Sourced commentary appears only if it exists in the corpus you load; computed readings are machine analysis and are never attributed to a person.",root,"n");
+var det=el("details",null,root);el("summary","How to use, features and limits",det);
+["1. Optional: load a commentary corpus (JSON) and/or your own dictionary file (TSV: headword, tab, meaning).",
+ "2. Paste a verse in Devanagari, Telugu, Kannada, Malayalam, Gujarati, Bengali, Odia, Gurmukhi, IAST or Harvard-Kyoto. Add a reference such as BG 2.47 if your corpus uses refs.",
+ "3. Analyze: looks each word up in the Cologne Digital Sanskrit Lexicon (if ticked), then shows Sourced commentary (with citations) and Computed ranked readings separately, plus a word table.",
+ "4. Sandhi: lists vowel and semivowel sandhi splits whose halves are found online. Needs internet.",
+ "5. Download report saves the last analysis as plain text.",
+ "Limits: no exact-meaning guarantee; ranking is a heuristic; compounds, consonant sandhi and visarga sandhi are not split; Brahmi, Grantha, Sharada and other ancient scripts need the Python desk tool with aksharamukha; online lookups depend on the Cologne server; no commentary is bundled and none is ever invented."].forEach(function(x){el("p",x,det)});
+var r1=el("div",null,root);el("label","Commentary corpus (JSON): ",r1);var fc=el("input",null,r1);fc.type="file";fc.accept=".json,application/json";var sc=el("span","none loaded",r1,"n");
+var r2=el("div",null,root);el("label","Local dictionary (TSV): ",r2);var fd=el("input",null,r2);fd.type="file";fd.accept=".tsv,.txt,text/plain";var sd=el("span","none loaded",r2,"n");
+var r3=el("div",null,root),onl=el("input",null,r3);onl.type="checkbox";onl.checked=true;el("span"," Look words up online in ",r3);var sel=el("select",null,r3);
+Object.keys(DICTS).forEach(function(k){var o=el("option",k+": "+DICTS[k],sel);o.value=k});
+var bt=el("button","Download corpus template",root);
+el("label","Verse:",root);var ta=el("textarea",null,root);ta.placeholder="Paste Devanagari, Telugu, Kannada, IAST or Harvard-Kyoto";
+el("label","Reference, optional (must match the corpus ref exactly):",root);var rf=el("input",null,root);rf.type="text";
+var go=el("button","Analyze",root),sb=el("button","Find sandhi splits (online)",root),ex=el("button","Download report",root),bs=el("button","Stop",root),st=el("span",null,root,"n"),out=el("div",null,root),out2=el("div",null,root);
+function rebuild(){var L=[];if(LOCAL)L.push(LOCAL);Object.keys(ONL).forEach(function(k){L.push(k+"\t"+ONL[k].text.slice(0,300)+" ["+ONL[k].d+", CDSL]")});return loadDict(L.join("\n"))}
+fc.onchange=function(){readF(fc,function(t){var n=loadCorpus(t);return n+" commentary entries loaded"+(CORP.bad?", "+CORP.bad+" rejected (missing fields or placeholder)":"")},sc)};
+fd.onchange=function(){readF(fd,function(t){LOCAL=t;return rebuild()+" dictionary entries active"},sd)};
+bt.onclick=function(){dl("commentary_corpus_template.json",JSON.stringify([{ref:"<e.g. BG 2.47>",verse:"<verse in Devanagari or IAST>",commentator:"<name>",work:"<title of published work>",edition:"<publisher, year>",page:"<page>",lang:"<language of commentary>",text:"<commentary text copied from the published work>"}],null,2),"application/json")};
+function words(){var n=norm(ta.value);if(n.err||!n.iast){st.textContent=n.err||"Enter a verse.";return null}return n.iast.split(/[\s|]+/).filter(Boolean).slice(0,30)}
+function offline(){if(typeof navigator!=="undefined"&&navigator.onLine===false){st.textContent="You appear to be offline.";return true}return false}
+function tbl(p,h){var w=el("div",null,p,"w"),t=el("table",null,w),r=el("tr",null,t);h.forEach(function(x){el("th",x,r)});return t}
+function lookup(ws){var d=sel.value;rows=ws.map(function(w){return{w:w}});
+ return pool(rows.map(function(x){return function(){return find(d,x.w).then(function(h){x.hit=h;if(h)ONL[h.k]={text:h.text,url:h.url,d:d}},function(){x.err=1})}}),3,function(a,n){st.textContent="online lookup "+a+"/"+n})}
+function show(a){out.textContent="";if(a.err){el("p",a.err,out);return}
+ el("p","Script: "+a.script,out);el("p","IAST: "+a.iast,out);el("p","Devanagari: "+a.deva,out);
+ el("h3","Sourced: published commentary (corpus only)",out);
+ if(!CORP.list.length)el("p","No corpus loaded.",out,"n");else if(!a.comm.length)el("p","No commentary in corpus for this verse.",out,"n");
+ a.comm.forEach(function(m){var c=el("div",null,out,"card src");el("strong","SOURCED: "+cite(m.c),c);el("div","Match: "+m.how,c,"n");el("div",m.c.text,c)});
+ el("h3","Computed: ranked candidate readings (machine analysis, not attributed to any person)",out);
+ if(!DICT.n)el("p","No dictionary entries available, so no computed senses.",out,"n");
+ else{el("p",a.rank.total+" possible sense combinations; showing the top "+a.rank.list.length+" by heuristic rank score (not a probability).",out,"n");
+  a.rank.list.forEach(function(o,i){var c=el("div",null,out,"card cmp");el("strong","COMPUTED #"+(i+1)+"  rank score "+o.score.toFixed(2),c);
+   el("div",a.words.map(function(w,j){var s=w.s[o.ix[j]];return w.w+" = "+(s?cut(s.t,90)+(s.src==="exact"?"":" [via "+s.src+" "+s.stem+"]"):"[no entry]")}).join("\n"),c).style.whiteSpace="pre-line"})}
+ var hits=rows.filter(function(x){return x.hit});
+ if(hits.length){el("h3","Online dictionary matches (live)",out);var t=tbl(out,["Word","Headword","Entry text (excerpt)","Full entry"]);
+  hits.forEach(function(x){var r=el("tr",null,t);el("td",x.w,r);el("td",x.hit.k,r);el("td",cut(x.hit.text,320),r);var c=el("td",null,r),l=el("a","open",c);l.href=x.hit.url;l.target="_blank";l.rel="noopener"});
+  el("p","Source: "+DICTS[sel.value]+", via Cologne Digital Sanskrit Lexicon (CC BY-SA 4.0), https://www.sanskrit-lexicon.uni-koeln.de",out,"n")}
+ else if(rows.some(function(x){return x.err}))el("p","Online lookup failed for some words (network error); computed senses use only what was loaded.",out,"n");
+ el("h3","Word-by-word senses",out);var t2=tbl(out,["Word","Devanagari","Senses (first 4)"]);
+ a.words.forEach(function(x){var r=el("tr",null,t2);el("td",x.w,r);el("td",x.d,r);el("td",x.s.length?x.s.slice(0,4).map(function(s){return cut(s.t,120)}).join("\n"):(DICT.n?"not found":"-"),r)})}
+go.onclick=function(){var ws=words();if(!ws)return;stop=false;out.textContent="";out2.textContent="";rows=[];
+ var p=(onl.checked&&!offline())?lookup(ws):Promise.resolve();
+ p.then(function(){rebuild();last=analyze(ta.value,rf.value,30);show(last);st.textContent=stop?"stopped":"done"})};
+sb.onclick=function(){var ws=words();if(!ws||offline())return;stop=false;var d=sel.value,jobs=[],res=[];out2.textContent="";
+ ws.forEach(function(w){splits(w).slice(0,10).forEach(function(p){var o={w:w,l:p[0],r:p[1],ok:0};res.push(o);
+  jobs.push(function(){return Promise.all([find(d,p[0],4),find(d,p[1],4)]).then(function(v){o.ok=(v[0]?1:0)+(v[1]?1:0)},function(){o.err=1})})})});
+ st.textContent="checking "+jobs.length+" candidates…";
+ pool(jobs,4,function(a,n){st.textContent=a+"/"+n+" candidates checked"}).then(function(){st.textContent=stop?"stopped":"done";
+  el("h3","Sandhi candidates verified online",out2);var t=tbl(out2,["Word","Candidate split","Halves found online"]),sh=res.filter(function(o){return o.ok>0}).sort(function(a,b){return b.ok-a.ok});
+  sh.forEach(function(o){var r=el("tr",null,t);el("td",o.w,r);el("td",o.l+" + "+o.r,r);el("td",o.ok+"/2",r)});
+  if(!sh.length)el("p","No candidate had a verified half. The word may be a compound, use consonant or visarga sandhi (not covered), or the service may be unreachable.",out2,"n");
+  el("p","Only vowel and semivowel sandhi rules are generated. A half found online is evidence, not proof.",out2,"n")})};
+ex.onclick=function(){if(!last||last.err)return;var L=["SANSKRIT LENS REPORT","IAST: "+last.iast,"Devanagari: "+last.deva,"","SOURCED COMMENTARY"];
+ if(!last.comm.length)L.push("No commentary in corpus for this verse.");last.comm.forEach(function(m){L.push(cite(m.c)+" ["+m.how+"]",m.c.text,"")});
+ L.push("","COMPUTED READINGS (machine analysis, not attributed to any person)");last.rank.list.forEach(function(o,i){L.push("#"+(i+1)+" score "+o.score.toFixed(2)+": "+last.words.map(function(w,j){var s=w.s[o.ix[j]];return w.w+"="+(s?s.t:"?")}).join("; "))});
+ var h=rows.filter(function(x){return x.hit});if(h.length){L.push("","ONLINE DICTIONARY ("+DICTS[sel.value]+", Cologne Digital Sanskrit Lexicon, CC BY-SA 4.0)");h.forEach(function(x){L.push(x.w+" -> "+x.hit.k+": "+x.hit.text.slice(0,300)+" "+x.hit.url)})}
+ dl("sanskrit_lens_report.txt",L.join("\n"))};
+bs.onclick=function(){stop=true;st.textContent="stopping…"};
+var ap=el("details"),KEYS=[],KP=0,mdl={};
+el("summary","Optional: AI assist with up to 20 API keys (the tool works fully without any key)",ap);
+el("p","Keys are typed here, held in this page's memory only, sent only to their own provider, and never saved, logged or put in the code. Use restricted or low-limit keys and do not commit keys to GitHub. Keys are used in turn; one that fails is skipped (rate limit: 30 seconds pause; rejected: dropped). Use only keys you own, and follow each provider's terms. Output is labelled AI-generated and unverified, and is never attributed to a commentator.",ap,"n");
+var kt=el("textarea",null,ap);kt.placeholder="One key per line, max 20. Anthropic: sk-ant-...  OpenAI: sk-...  Gemini: AIza...";kt.style.cssText="-webkit-text-security:disc;font-size:14px;min-height:70px";kt.autocomplete="off";kt.spellcheck=false;
+var mr=el("div",null,ap);[["anthropic","claude-sonnet-5-5"],["openai","gpt-4o-mini"],["gemini","gemini-2.0-flash"]].forEach(function(p){el("span",p[0]+" model: ",mr,"n");var i=el("input",null,mr);i.type="text";i.value=p[1];i.style.cssText="width:12em;margin-right:8px";mdl[p[0]]=i});
+var ab=el("button","Get AI-assisted readings",ap),kc=el("button","Clear keys",ap),ks=el("span","no keys: keyless mode",ap,"n"),ao=el("div",null,ap);
+root.insertBefore(ap,out);
+function prov(k){return k.indexOf("sk-ant-")===0?"anthropic":k.indexOf("AIza")===0?"gemini":"openai"}
+function parseKeys(){var seen={},u=kt.value.split(/\r?\n/).map(function(x){return x.trim()}).filter(function(x){if(!x||seen[x])return false;seen[x]=1;return true});
+ KEYS=u.slice(0,20).map(function(k){return{k:k,p:prov(k),dead:false,until:0}});KP=0;
+ ks.textContent=KEYS.length?KEYS.length+" key(s) loaded"+(u.length>20?" (only the first 20 used)":""):"no keys: keyless mode"}
+kt.oninput=parseKeys;kc.onclick=function(){kt.value="";parseKeys();ao.textContent=""};
+function call(o,pr){var m=mdl[o.p].value.trim(),u,b,h={"content-type":"application/json"};
+ if(o.p==="anthropic"){u="https://api.anthropic.com/v1/messages";h["x-api-key"]=o.k;h["anthropic-version"]="2023-06-01";h["anthropic-dangerous-direct-browser-access"]="true";b={model:m,max_tokens:1500,messages:[{role:"user",content:pr}]}}
+ else if(o.p==="gemini"){u="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(m)+":generateContent";h["x-goog-api-key"]=o.k;b={contents:[{parts:[{text:pr}]}]}}
+ else{u="https://api.openai.com/v1/chat/completions";h.Authorization="Bearer "+o.k;b={model:m,messages:[{role:"user",content:pr}]}}
+ return fetch(u,{method:"POST",headers:h,body:JSON.stringify(b)}).then(function(r){if(!r.ok){var e=new Error("HTTP "+r.status);e.status=r.status;throw e}return r.json()}).then(function(j){
+  var t=o.p==="anthropic"?(j.content||[]).map(function(c){return c.text||""}).join(""):o.p==="gemini"?(((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(function(p){return p.text||""}).join(""):(((j.choices||[])[0]||{}).message||{}).content;
+  if(!t)throw new Error("empty reply");return{text:t,p:o.p,m:m}})}
+function ask(pr){var n=KEYS.length,fails=0;function nx(){var o=null,i,c;for(i=0;i<n;i++){c=KEYS[(KP+i)%n];if(!c.dead&&c.until<Date.now()){o=c;KP=(KP+i+1)%n;break}}
+ if(!o)return Promise.reject(new Error("no usable key left ("+fails+" failed)"));
+ return call(o,pr).catch(function(e){fails++;if(e.status===401||e.status===403)o.dead=true;else o.until=Date.now()+30000;return nx()})}return nx()}
+ab.onclick=function(){parseKeys();ao.textContent="";if(!KEYS.length){ks.textContent="No keys entered: AI assist skipped. Everything else works without keys.";return}
+ var ws=words();if(!ws)return;var a=last&&!last.err?last:analyze(ta.value,rf.value,5);
+ var pr="You are assisting a Sanskrit/Pali scholar. Verse (IAST): "+a.iast+"\nWords with dictionary senses found so far:\n"+a.words.map(function(w){return w.w+": "+(w.s.slice(0,4).map(function(s){return cut(s.t,100)}).join(" | ")||"no entry")}).join("\n")+
+  "\n\nGive: (1) word-by-word grammatical analysis (case, number, root, tense), (2) up to 5 distinct plausible readings of the verse, (3) note where the text is ambiguous or you are unsure. Rules: do NOT quote or attribute anything to any named commentator, teacher, pontiff or book; do NOT invent citations; say 'uncertain' when unsure.";
+ ks.textContent="asking…";
+ ask(pr).then(function(r){ks.textContent=KEYS.filter(function(k){return !k.dead}).length+"/"+KEYS.length+" keys usable";var c=el("div",null,ao,"card cmp");el("strong","AI-GENERATED, UNVERIFIED ("+r.p+", "+r.m+"). Not a sourced commentary and not attributed to any person.",c);el("div",r.text,c).style.whiteSpace="pre-wrap"},
+  function(e){ks.textContent="AI assist failed: "+e.message+". Keyless results above are unaffected."})};
+})();
+</script>
+<!-- ===== SANSKRIT LENS : END ===== -->
+</body></html>
